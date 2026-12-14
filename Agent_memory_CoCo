@@ -1,0 +1,59 @@
+-- =====================================================================
+-- DEMO: ENABLE_AGENT_MEMORY (CoCo / CoWork memory) with DEMO_DB.DEMO_SCHEMA.ORDERS
+-- Role: ACCOUNTADMIN   User: SOMEN2026V1  (Please change it to your user name)
+-- Tip: start a NEW CoCo chat after each parameter change; a running
+--      session may keep the previous memory state.
+-- =====================================================================
+USE ROLE ACCOUNTADMIN;
+USE WAREHOUSE DEMO_WH;
+
+-- ---------------------------------------------------------------------
+-- STEP 0: Baseline - confirm default state (TRUE) and the data
+-- ---------------------------------------------------------------------
+SHOW PARAMETERS LIKE 'ENABLE_AGENT_MEMORY' IN ACCOUNT;
+SHOW PARAMETERS LIKE 'ENABLE_AGENT_MEMORY' IN USER SOMEN2026V1;
+
+-- Unsorted query (how CoCo answers without any memory)
+SELECT * FROM DEMO_DB.DEMO_SCHEMA.ORDERS LIMIT 10;
+
+-- ---------------------------------------------------------------------
+-- STEP 1: Memory ON - teach CoCo a preference
+--   In CoCo chat type:
+--     "Remember that I always want query results sorted by date descending
+--      and that my default warehouse is DEMO_WH."
+--   Open a NEW chat and ask: "Show me the last 10 orders."
+--   Expected: CoCo runs on DEMO_WH and generates the query below unprompted.
+-- ---------------------------------------------------------------------
+SELECT * FROM DEMO_DB.DEMO_SCHEMA.ORDERS ORDER BY ORDER_DATE DESC LIMIT 10;
+--   Ask CoCo: "What do you remember about me?"  -> lists both preferences.
+
+-- ---------------------------------------------------------------------
+-- STEP 2: Memory OFF for ONE user
+-- ---------------------------------------------------------------------
+ALTER USER SOMEN2026V1 SET ENABLE_AGENT_MEMORY = FALSE;
+SELECT CURRENT_USER();
+SHOW PARAMETERS LIKE 'ENABLE_AGENT_MEMORY' IN USER SOMEN2026V1;
+--   NEW chat: "Show me 10 orders ?"  -> unsorted, no memory used.
+--   "What do you remember about me?"         -> nothing recalled.
+--   "Remember I like CSV exports."           -> "Not saved: long-term memory isn't enabled".
+
+-- Turn back on for the user
+ALTER USER SOMEN2026V1 UNSET ENABLE_AGENT_MEMORY;
+
+-- ---------------------------------------------------------------------
+-- STEP 3: Memory OFF for the WHOLE account (account overrides user)
+-- ---------------------------------------------------------------------
+ALTER ACCOUNT SET ENABLE_AGENT_MEMORY = FALSE;
+ALTER USER SOMEN2026V1 SET ENABLE_AGENT_MEMORY = TRUE;   -- try to override
+SHOW PARAMETERS LIKE 'ENABLE_AGENT_MEMORY' IN ACCOUNT;
+SHOW PARAMETERS LIKE 'ENABLE_AGENT_MEMORY' IN USER SOMEN2026V1;
+--   NEW chat: "What do you remember about me?" -> still nothing:
+--   account-level FALSE wins over user-level TRUE.
+
+-- ---------------------------------------------------------------------
+-- STEP 4: Cleanup - restore defaults (memory ON)
+-- ---------------------------------------------------------------------
+ALTER USER SOMEN2026V1 UNSET ENABLE_AGENT_MEMORY;
+ALTER ACCOUNT UNSET ENABLE_AGENT_MEMORY;
+SHOW PARAMETERS LIKE 'ENABLE_AGENT_MEMORY' IN ACCOUNT;
+--   NEW chat: "Show me the last 10 orders." -> sorted again.
