@@ -1,0 +1,11 @@
+STORE_ID,STORE_NAME,CITY,REGION
+1,Pike Place,Seattle,West
+2,Mission Bay,San Francisco,West
+3,Pearl District,Portland,West
+4,Wicker Park,Chicago,Central
+5,Deep Ellum,Dallas,Central
+6,North Loop,Minneapolis,Central
+7,SoHo,New York,East
+8,Back Bay,Boston,East
+9,Wynwood,Miami,East
+10,Georgetown,Washington,East

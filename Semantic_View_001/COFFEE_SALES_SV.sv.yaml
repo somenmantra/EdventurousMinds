@@ -1,0 +1,337 @@
+name: COFFEE_SALES_SV
+description: "Sales analytics for a 10-store coffee chain (Jan 2025 - Nov 2026): orders, stores, products and loyalty customers."
+execute_as: OWNER
+tables:
+  - name: CUSTOMERS
+    synonyms:
+      - members
+      - guests
+    description: Loyalty programme members.
+    base_table:
+      database: SV_AUTOPILOT_DEMO
+      schema: RETAIL
+      table: CUSTOMERS
+    primary_key:
+      columns:
+        - CUSTOMER_ID
+    dimensions:
+      - name: CUSTOMER_ID
+        description: Customer identifier
+        expr: CUSTOMER_ID
+        data_type: "NUMBER(11,0)"
+        access_modifier: public_access
+      - name: LOYALTY_TIER
+        synonyms:
+          - tier
+          - membership level
+        description: Loyalty programme tier
+        expr: LOYALTY_TIER
+        data_type: VARCHAR(6)
+        access_modifier: public_access
+        sample_values:
+          - Gold
+          - Silver
+          - Bronze
+    filters:
+      - name: GOLD_CUSTOMERS
+        synonyms:
+          - VIPs
+          - best customers
+        description: Top-tier loyalty members
+        expr: LOYALTY_TIER = 'Gold'
+    time_dimensions:
+      - name: SIGNUP_DATE
+        description: Date the customer joined the loyalty programme
+        expr: SIGNUP_DATE
+        data_type: DATE
+        access_modifier: public_access
+  - name: ORDERS
+    synonyms:
+      - sales
+      - transactions
+    description: "One row per order line: what was bought, where, when and by whom."
+    base_table:
+      database: SV_AUTOPILOT_DEMO
+      schema: RETAIL
+      table: ORDERS
+    primary_key:
+      columns:
+        - ORDER_ID
+    dimensions:
+      - name: CUSTOMER_ID
+        description: Customer who placed the order
+        expr: CUSTOMER_ID
+        data_type: "NUMBER(3,0)"
+        access_modifier: public_access
+      - name: ORDER_ID
+        description: Unique order identifier
+        expr: ORDER_ID
+        data_type: "NUMBER(11,0)"
+        access_modifier: public_access
+      - name: PRODUCT_ID
+        description: Product purchased
+        expr: PRODUCT_ID
+        data_type: "NUMBER(3,0)"
+        access_modifier: public_access
+      - name: STORE_ID
+        description: Store where the order was placed
+        expr: STORE_ID
+        data_type: "NUMBER(2,0)"
+        access_modifier: public_access
+    facts:
+      - name: DISCOUNT_PCT
+        description: Discount applied as a fraction (0.10 = 10%)
+        expr: DISCOUNT_PCT
+        data_type: "NUMBER(2,1)"
+        access_modifier: public_access
+      - name: LINE_COST
+        synonyms:
+          - COGS
+        description: Cost of goods sold for the order (USD)
+        expr: QUANTITY * products.UNIT_COST
+        data_type: "NUMBER(5,1)"
+        access_modifier: public_access
+      - name: LINE_REVENUE
+        synonyms:
+          - net sales
+        description: Net revenue of the order after discount (USD)
+        expr: QUANTITY * UNIT_PRICE * (1 - DISCOUNT_PCT)
+        data_type: "NUMBER(11,3)"
+        access_modifier: public_access
+      - name: QUANTITY
+        synonyms:
+          - units
+        description: Units purchased
+        expr: QUANTITY
+        data_type: "NUMBER(3,0)"
+        access_modifier: public_access
+      - name: UNIT_PRICE
+        description: Price per unit before discount (USD)
+        expr: UNIT_PRICE
+        data_type: "NUMBER(4,2)"
+        access_modifier: public_access
+    metrics:
+      - name: ACTIVE_CUSTOMERS
+        synonyms:
+          - unique customers
+          - buyers
+        description: Distinct customers who purchased
+        expr: COUNT(DISTINCT CUSTOMER_ID)
+        access_modifier: public_access
+      - name: ORDER_COUNT
+        synonyms:
+          - orders
+          - transactions
+        description: Number of orders
+        expr: COUNT(DISTINCT ORDER_ID)
+        access_modifier: public_access
+      - name: TOTAL_COGS
+        synonyms:
+          - cost
+          - COGS
+        description: Total cost of goods sold (USD)
+        expr: SUM(orders.LINE_COST)
+        access_modifier: public_access
+      - name: TOTAL_REVENUE
+        synonyms:
+          - revenue
+          - sales
+          - net sales
+        description: Total net revenue after discounts (USD)
+        expr: SUM(orders.LINE_REVENUE)
+        access_modifier: public_access
+      - name: UNITS_SOLD
+        description: Total units sold
+        expr: SUM(QUANTITY)
+        access_modifier: public_access
+    filters:
+      - name: DISCOUNTED_ORDERS
+        synonyms:
+          - promo orders
+        description: Orders that received a promotional discount
+        expr: DISCOUNT_PCT > 0
+    time_dimensions:
+      - name: ORDER_DATE
+        synonyms:
+          - purchase date
+          - sale date
+        description: Date the order was placed
+        expr: ORDER_DATE
+        data_type: DATE
+        access_modifier: public_access
+  - name: PRODUCTS
+    synonyms:
+      - items
+      - menu
+    description: Menu items and retail merchandise.
+    base_table:
+      database: SV_AUTOPILOT_DEMO
+      schema: RETAIL
+      table: PRODUCTS
+    primary_key:
+      columns:
+        - PRODUCT_ID
+    dimensions:
+      - name: CATEGORY
+        synonyms:
+          - product line
+        description: Product category
+        expr: CATEGORY
+        data_type: VARCHAR(6)
+        access_modifier: public_access
+        sample_values:
+          - Coffee
+          - Tea
+          - Bakery
+          - Retail
+      - name: PRODUCT_ID
+        description: Product identifier
+        expr: PRODUCT_ID
+        data_type: "NUMBER(3,0)"
+        access_modifier: public_access
+      - name: PRODUCT_NAME
+        synonyms:
+          - item
+        description: Product name
+        expr: PRODUCT_NAME
+        data_type: VARCHAR(16)
+        access_modifier: public_access
+        sample_values:
+          - Latte
+          - Cold Brew
+          - Croissant
+    facts:
+      - name: LIST_PRICE
+        description: Menu price (USD)
+        expr: LIST_PRICE
+        data_type: "NUMBER(4,2)"
+        access_modifier: public_access
+      - name: UNIT_COST
+        description: Cost to make or buy one unit (USD)
+        expr: UNIT_COST
+        data_type: "NUMBER(2,1)"
+        access_modifier: public_access
+  - name: STORES
+    synonyms:
+      - shops
+      - locations
+    description: The 10 coffee shop locations.
+    base_table:
+      database: SV_AUTOPILOT_DEMO
+      schema: RETAIL
+      table: STORES
+    primary_key:
+      columns:
+        - STORE_ID
+    dimensions:
+      - name: CITY
+        description: City of the store
+        expr: CITY
+        data_type: VARCHAR(13)
+        access_modifier: public_access
+        sample_values:
+          - Seattle
+          - New York
+          - Chicago
+      - name: REGION
+        synonyms:
+          - territory
+          - area
+        description: Sales region
+        expr: REGION
+        data_type: VARCHAR(7)
+        access_modifier: public_access
+        sample_values:
+          - West
+          - Central
+          - East
+      - name: STORE_ID
+        description: Store identifier
+        expr: STORE_ID
+        data_type: "NUMBER(2,0)"
+        access_modifier: public_access
+      - name: STORE_NAME
+        synonyms:
+          - shop name
+          - location
+        description: Store name
+        expr: STORE_NAME
+        data_type: VARCHAR(14)
+        access_modifier: public_access
+        sample_values:
+          - Pike Place
+          - SoHo
+          - Wicker Park
+metrics:
+  - name: AVG_ORDER_VALUE
+    synonyms:
+      - AOV
+      - basket size
+    description: Average net revenue per order (derived metric)
+    expr: "orders.TOTAL_REVENUE / NULLIF(orders.ORDER_COUNT, 0)"
+    access_modifier: public_access
+  - name: GROSS_MARGIN_PCT
+    synonyms:
+      - margin
+      - profitability
+    description: Gross margin as a fraction of revenue (derived metric)
+    expr: "(orders.TOTAL_REVENUE - orders.TOTAL_COGS) / NULLIF(orders.TOTAL_REVENUE, 0)"
+    access_modifier: public_access
+relationships:
+  - name: ORDERS_TO_CUSTOMERS
+    left_table: ORDERS
+    right_table: CUSTOMERS
+    relationship_columns:
+      - left_column: CUSTOMER_ID
+        right_column: CUSTOMER_ID
+    relationship_type: many_to_one
+    join_type: inner
+  - name: ORDERS_TO_PRODUCTS
+    left_table: ORDERS
+    right_table: PRODUCTS
+    relationship_columns:
+      - left_column: PRODUCT_ID
+        right_column: PRODUCT_ID
+    relationship_type: many_to_one
+    join_type: inner
+  - name: ORDERS_TO_STORES
+    left_table: ORDERS
+    right_table: STORES
+    relationship_columns:
+      - left_column: STORE_ID
+        right_column: STORE_ID
+    relationship_type: many_to_one
+    join_type: inner
+module_custom_instructions:
+  sql_generation: Revenue always means net revenue after discounts. Show money rounded to 2 decimals and margins as percentages. When a question says 'last year' use 2025; 'this year' means 2026 (data ends Nov 2026).
+verified_queries:
+  - name: REVENUE_BY_REGION_YEAR
+    sql: "SELECT s.REGION, YEAR(o.ORDER_DATE) AS order_year, SUM(o.QUANTITY * o.UNIT_PRICE * (1 - o.DISCOUNT_PCT)) AS revenue FROM orders AS o JOIN stores AS s ON o.STORE_ID = s.STORE_ID GROUP BY s.REGION, YEAR(o.ORDER_DATE) ORDER BY s.REGION, order_year"
+    question: What is the total revenue for each region by year?
+    verified_at: 1797995654
+    verified_by: SV Autopilot demo
+    use_as_onboarding_question: true
+  - name: GROSS_MARGIN_BY_CATEGORY
+    sql: "SELECT p.CATEGORY, SUM(o.QUANTITY * o.UNIT_PRICE * (1 - o.DISCOUNT_PCT)) AS revenue, SUM(o.QUANTITY * p.UNIT_COST) AS cogs, (SUM(o.QUANTITY * o.UNIT_PRICE * (1 - o.DISCOUNT_PCT)) - SUM(o.QUANTITY * p.UNIT_COST)) / NULLIF(SUM(o.QUANTITY * o.UNIT_PRICE * (1 - o.DISCOUNT_PCT)), 0) AS gross_margin_pct FROM orders AS o JOIN products AS p ON o.PRODUCT_ID = p.PRODUCT_ID GROUP BY p.CATEGORY ORDER BY gross_margin_pct DESC"
+    question: What is the gross margin by product category?
+    verified_at: 1797995654
+    verified_by: SV Autopilot demo
+    use_as_onboarding_question: true
+  - name: AOV_BY_LOYALTY_TIER
+    sql: "SELECT c.LOYALTY_TIER, SUM(o.QUANTITY * o.UNIT_PRICE * (1 - o.DISCOUNT_PCT)) / COUNT(DISTINCT o.ORDER_ID) AS avg_order_value FROM orders AS o JOIN customers AS c ON o.CUSTOMER_ID = c.CUSTOMER_ID GROUP BY c.LOYALTY_TIER ORDER BY avg_order_value DESC"
+    question: What is the average order value for each loyalty tier?
+    verified_at: 1797995654
+    verified_by: SV Autopilot demo
+    use_as_onboarding_question: true
+  - name: TOP_5_STORES_2026
+    sql: "SELECT s.STORE_NAME, s.CITY, SUM(o.QUANTITY * o.UNIT_PRICE * (1 - o.DISCOUNT_PCT)) AS revenue FROM orders AS o JOIN stores AS s ON o.STORE_ID = s.STORE_ID WHERE YEAR(o.ORDER_DATE) = 2026 GROUP BY s.STORE_NAME, s.CITY ORDER BY revenue DESC LIMIT 5"
+    question: What are the top 5 stores by revenue in 2026?
+    verified_at: 1797995654
+    verified_by: SV Autopilot demo
+    use_as_onboarding_question: true
+  - name: GOLD_CUSTOMERS_BY_MONTH
+    sql: "SELECT DATE_TRUNC('MONTH', o.ORDER_DATE) AS order_month, COUNT(DISTINCT o.CUSTOMER_ID) AS active_customers FROM orders AS o JOIN customers AS c ON o.CUSTOMER_ID = c.CUSTOMER_ID WHERE c.LOYALTY_TIER = 'Gold' GROUP BY order_month ORDER BY order_month"
+    question: How many unique Gold loyalty customers made purchases each month?
+    verified_at: 1797995654
+    verified_by: SV Autopilot demo
+    use_as_onboarding_question: true

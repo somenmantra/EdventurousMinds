@@ -1,0 +1,11 @@
+PRODUCT_ID,PRODUCT_NAME,CATEGORY,UNIT_COST,LIST_PRICE
+101,Espresso,Coffee,0.8,3.50
+102,Latte,Coffee,1.2,5.00
+103,Cold Brew,Coffee,1.0,4.75
+104,Cappuccino,Coffee,1.1,4.75
+201,Matcha Latte,Tea,1.5,5.50
+202,Chai Latte,Tea,1.2,5.00
+301,Croissant,Bakery,1.0,3.75
+302,Blueberry Muffin,Bakery,0.9,3.50
+401,Coffee Beans 1lb,Retail,7.0,16.00
+402,Travel Mug,Retail,6.0,22.00
